@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Sale · ကဲကဲ POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">ကဲကဲ POS</span>
+    <nav>
+      <a href="/" aria-current="page">New sale</a>
+      <a href="/products.html" data-owner>Products</a>
+      <a href="/sales.html">Transactions</a>
+      <a href="/users.html" data-owner>Staff</a>
+    </nav>
+    <div class="account"><span id="who"></span><button id="logout" class="btn btn-sm" type="button">Log out</button></div>
+  </header>
+
+  <main class="pos">
+    <section>
+      <input id="search" type="search" placeholder="Scan or type SKU / product name, then Enter" autocomplete="off" autofocus>
+      <div id="products" class="tiles"></div>
+    </section>
+
+    <aside class="panel cart">
+      <h2>Order</h2>
+      <div id="message" class="msg msg-error" role="alert" hidden></div>
+      <div id="cart" class="cart-lines"></div>
+      <div class="cart-total"><span>Total</span><span id="total" class="money">0 Ks</span></div>
+      <div class="cart-actions">
+        <button id="clear" class="btn" type="button">Clear</button>
+        <button id="checkout" class="btn btn-primary" type="button" disabled>Checkout &amp; print</button>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="/js/pos.js"></script>
+</body>
+</html>

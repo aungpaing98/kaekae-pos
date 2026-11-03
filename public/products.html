@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Products · ကဲကဲ POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">ကဲကဲ POS</span>
+    <nav>
+      <a href="/">New sale</a>
+      <a href="/products.html" data-owner aria-current="page">Products</a>
+      <a href="/sales.html">Transactions</a>
+      <a href="/users.html" data-owner>Staff</a>
+    </nav>
+    <div class="account"><span id="who"></span><button id="logout" class="btn btn-sm" type="button">Log out</button></div>
+  </header>
+
+  <main>
+    <h1>Products &amp; inventory</h1>
+
+    <form id="product-form" class="panel" style="margin-bottom: 16px" autocomplete="off">
+      <h2 id="form-title">Add a product</h2>
+      <div id="message" class="msg msg-error" role="alert" hidden></div>
+      <div class="form-grid">
+        <label>SKU / barcode <input name="sku" type="text" required></label>
+        <label>Name <input name="name" type="text" required></label>
+        <label>Price (Ks) <input name="price" type="number" min="0" step="1" required></label>
+        <label id="stock-field">Starting stock <input name="stock" type="number" min="0" step="1" value="0"></label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="submit">Add product</button>
+          <button class="btn" type="button" id="cancel" hidden>Cancel</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr><th>SKU</th><th>Name</th><th class="num">Price</th><th class="num">In stock</th><th></th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script type="module" src="/js/products.js"></script>
+</body>
+</html>

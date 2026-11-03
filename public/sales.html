@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transactions · ကဲကဲ POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">ကဲကဲ POS</span>
+    <nav>
+      <a href="/">New sale</a>
+      <a href="/products.html" data-owner>Products</a>
+      <a href="/sales.html" aria-current="page">Transactions</a>
+      <a href="/users.html" data-owner>Staff</a>
+    </nav>
+    <div class="account"><span id="who"></span><button id="logout" class="btn btn-sm" type="button">Log out</button></div>
+  </header>
+
+  <main>
+    <h1>Transactions</h1>
+    <div id="message" class="msg msg-error" role="alert" hidden></div>
+
+    <div class="toolbar">
+      <label>Day <input id="date" type="date"></label>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Sales</div><div class="stat-value" id="count">0</div></div>
+        <div class="stat"><div class="stat-label">Total</div><div class="stat-value money" id="sum">0 Ks</div></div>
+      </div>
+    </div>
+
+    <div class="panel table-wrap">
+      <table>
+        <thead>
+          <tr><th>Receipt no.</th><th>Time</th><th>Cashier</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script type="module" src="/js/sales.js"></script>
+</body>
+</html>

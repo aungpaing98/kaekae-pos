@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Receipt · ကဲကဲ POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/receipt.css">
+</head>
+<body>
+  <div class="receipt-actions no-print">
+    <a class="btn btn-primary" href="/">New sale</a>
+    <button class="btn" type="button" id="print">Print again</button>
+    <a class="btn" href="/sales.html">Transactions</a>
+  </div>
+  <div id="message" class="msg msg-error no-print" role="alert" hidden></div>
+
+  <article id="receipt" class="receipt" hidden>
+    <header class="r-center">
+      <div class="r-shop" id="shop-name"></div>
+      <div id="shop-tagline"></div>
+      <div class="r-small" id="shop-address"></div>
+      <div class="r-small" id="shop-phones"></div>
+    </header>
+    <hr>
+    <div class="r-row"><span>Receipt</span><span id="receipt-no"></span></div>
+    <div class="r-row"><span>Date</span><span id="receipt-date"></span></div>
+    <div class="r-row" id="cashier-row"><span>Cashier</span><span id="cashier"></span></div>
+    <hr>
+    <table class="r-items">
+      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+      <tbody id="items"></tbody>
+    </table>
+    <hr>
+    <div class="r-row r-total"><span>TOTAL</span><span id="total"></span></div>
+    <hr>
+    <footer class="r-center" id="shop-footer"></footer>
+  </article>
+
+  <script type="module" src="/js/receipt.js"></script>
+</body>
+</html>

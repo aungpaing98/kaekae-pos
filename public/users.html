@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff · ကဲကဲ POS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">ကဲကဲ POS</span>
+    <nav>
+      <a href="/">New sale</a>
+      <a href="/products.html" data-owner>Products</a>
+      <a href="/sales.html">Transactions</a>
+      <a href="/users.html" data-owner aria-current="page">Staff</a>
+    </nav>
+    <div class="account"><span id="who"></span><button id="logout" class="btn btn-sm" type="button">Log out</button></div>
+  </header>
+
+  <main>
+    <h1>Staff accounts</h1>
+
+    <form id="user-form" class="panel" style="margin-bottom: 16px" autocomplete="off">
+      <h2>Add a staff member</h2>
+      <div id="message" class="msg msg-error" role="alert" hidden></div>
+      <div class="form-grid">
+        <label>Name <input name="displayName" type="text" required></label>
+        <label>Username <input name="username" type="text" required pattern="[a-zA-Z0-9._\-]{3,32}" title="3-32 letters, numbers, dots, dashes or underscores"></label>
+        <label>Password (8+ characters) <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+        <label>Role
+          <select name="role">
+            <option value="cashier">Cashier</option>
+            <option value="owner">Owner</option>
+          </select>
+        </label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Add</button></div>
+      </div>
+      <p class="muted" style="margin: 12px 0 0">Cashiers can sell and reprint receipts. Owners can also manage products, stock and staff.</p>
+    </form>
+
+    <div class="panel table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Username</th><th>Role</th><th></th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script type="module" src="/js/users.js"></script>
+</body>
+</html>

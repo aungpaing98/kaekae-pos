@@ -1,0 +1,28 @@
+/* Narrow column fits an 80mm (or 58mm) thermal roll, and prints as a neat strip on A4. */
+body { background: var(--bg); padding: 20px 16px; }
+
+.receipt-actions { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+
+.receipt {
+  width: 72mm; max-width: 100%; margin: 0 auto; padding: 4mm;
+  background: #fff; color: #000; font-size: 12px; line-height: 1.45;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+}
+.receipt hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+.r-center { text-align: center; }
+.r-shop { font-size: 20px; font-weight: 700; }
+.r-small { font-size: 11px; }
+.r-row { display: flex; justify-content: space-between; gap: 8px; }
+.r-total { font-size: 15px; font-weight: 700; }
+
+.r-items th, .r-items td { padding: 2px 0; border: 0; font-size: 12px; color: #000; vertical-align: top; }
+.r-items th { font-weight: 600; border-bottom: 1px solid #000; }
+.r-items .num { white-space: nowrap; padding-left: 6px; font-variant-numeric: tabular-nums; }
+.r-price { font-size: 11px; }
+
+@page { margin: 3mm; }
+@media print {
+  body { background: #fff; padding: 0; }
+  .no-print { display: none !important; }
+  .receipt { box-shadow: none; margin: 0 auto; padding: 0; }
+}
