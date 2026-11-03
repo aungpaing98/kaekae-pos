@@ -7,9 +7,16 @@ const totalEl = document.querySelector('#total');
 const messageEl = document.querySelector('#message');
 const checkoutBtn = document.querySelector('#checkout');
 const clearBtn = document.querySelector('#clear');
+const customerEl = document.querySelector('#customer');
+const customerListEl = document.querySelector('#customer-list');
+const paidEl = document.querySelector('#paid');
+const creditEl = document.querySelector('#credit');
+const creditLineEl = document.querySelector('#credit-line');
 
 let products = [];
 const cart = new Map(); // productId -> qty, in the order items were added
+let total = 0;
+let paidEdited = false; // until the cashier types an amount, "paid" follows the total
 
 const findProduct = (id) => products.find((p) => p.id === id);
 
@@ -64,7 +71,7 @@ function render() {
         .join('')
     : `<p class="empty">${products.length ? 'No products match.' : 'No products yet. Add some on the Products page.'}</p>`;
 
-  let total = 0;
+  total = 0;
   cartEl.innerHTML = cart.size
     ? [...cart]
         .map(([id, qty]) => {
@@ -90,8 +97,39 @@ function render() {
     : '<p class="empty">Tap a product or scan a SKU to add it.</p>';
 
   totalEl.textContent = money(total);
+  if (!paidEdited) paidEl.value = total;
+  renderPayment();
+}
+
+function paidAmount() {
+  return paidEl.value === '' ? 0 : Number(paidEl.value);
+}
+
+function renderPayment() {
+  const credit = total - paidAmount();
+  creditEl.textContent = money(Math.max(credit, 0));
+  creditLineEl.classList.toggle('has-credit', credit > 0);
   checkoutBtn.disabled = cart.size === 0;
 }
+
+// Returns a message if the payment cannot be accepted, otherwise ''.
+function paymentProblem() {
+  const paid = paidAmount();
+  if (!Number.isInteger(paid) || paid < 0) return 'Amount paid must be a whole number of kyats';
+  if (paid > total) return `Amount paid is more than the total (${money(total)}). Enter what the shop keeps, not the cash handed over.`;
+  if (paid < total && !customerEl.value.trim()) return 'Enter the customer name for a sale on credit';
+  return '';
+}
+
+async function loadCustomers() {
+  const names = await api('/api/customers');
+  customerListEl.innerHTML = names.map((name) => `<option value="${esc(name)}"></option>`).join('');
+}
+
+paidEl.addEventListener('input', () => {
+  paidEdited = paidEl.value !== '';
+  renderPayment();
+});
 
 productsEl.addEventListener('click', (e) => {
   const tile = e.target.closest('.tile');
@@ -133,17 +171,25 @@ searchEl.addEventListener('keydown', (e) => {
 
 clearBtn.addEventListener('click', () => {
   cart.clear();
+  customerEl.value = '';
+  paidEdited = false;
   showMessage(messageEl, '');
   render();
   searchEl.focus();
 });
 
 checkoutBtn.addEventListener('click', async () => {
+  const problem = paymentProblem();
+  if (problem) {
+    showMessage(messageEl, problem);
+    return;
+  }
   checkoutBtn.disabled = true;
   showMessage(messageEl, '');
   try {
     const items = [...cart].map(([productId, qty]) => ({ productId, qty }));
-    const sale = await api('/api/sales', { method: 'POST', body: { items } });
+    const body = { items, customerName: customerEl.value, paid: paidAmount() };
+    const sale = await api('/api/sales', { method: 'POST', body });
     location.href = `/receipt.html?id=${sale.id}&print=1`;
   } catch (err) {
     showMessage(messageEl, err.message);
@@ -153,3 +199,4 @@ checkoutBtn.addEventListener('click', async () => {
 
 initNav();
 loadProducts().catch((err) => showMessage(messageEl, err.message));
+loadCustomers().catch(() => {}); // autocomplete only; the sale works without it

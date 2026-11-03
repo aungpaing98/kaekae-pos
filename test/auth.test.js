@@ -102,6 +102,28 @@ describe('HTTP access control', () => {
     assert.equal((await call(cookie, `/api/products/${product.id}/stock`, { method: 'POST', body: { change: 5 } })).status, 403);
     assert.equal((await call(cookie, '/api/users')).status, 403);
     assert.equal((await call(cookie, '/products.html')).headers.get('location'), '/');
+
+    const { id } = await (await call(cookie, '/api/sales', {
+      method: 'POST',
+      body: { items: [{ productId: product.id, qty: 1 }], customerName: 'Ko Aung', paid: 0 },
+    })).json();
+    assert.equal((await call(cookie, `/api/sales/${id}/payments`, { method: 'POST', body: { amount: 1000 } })).status, 201);
+    assert.equal((await call(cookie, `/api/sales/${id}`, { method: 'PUT', body: { customerName: 'X' } })).status, 403);
+    assert.equal((await call(cookie, `/api/sales/${id}/void`, { method: 'POST' })).status, 403);
+  });
+
+  test('exports transactions and credit as Excel files', async () => {
+    const cookie = await loginAs('cashier', 'cashier-pass-1');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Yangon' }).format(new Date());
+    const res = await call(cookie, `/api/sales/export?from=${today}&to=${today}&sort=total&dir=asc`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /spreadsheetml/);
+    assert.match(res.headers.get('content-disposition'), /filename="kaekae_pos_transaction_\d{8}_\d{4}\.xlsx"/);
+    const bytes = Buffer.from(await res.arrayBuffer());
+    assert.equal(bytes.subarray(0, 2).toString(), 'PK'); // xlsx is a zip file
+
+    const credit = await call(cookie, `/api/credit/export?month=${today.slice(0, 7)}`);
+    assert.match(credit.headers.get('content-disposition'), /kaekae_pos_credit_\d{6}_\d{8}_\d{4}\.xlsx/);
   });
 
   test('owners can manage products and staff', async () => {

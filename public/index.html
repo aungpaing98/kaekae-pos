@@ -31,6 +31,16 @@
       <div id="message" class="msg msg-error" role="alert" hidden></div>
       <div id="cart" class="cart-lines"></div>
       <div class="cart-total"><span>Total</span><span id="total" class="money">0 Ks</span></div>
+      <div class="pay">
+        <label>Customer name
+          <input id="customer" type="text" list="customer-list" autocomplete="off" placeholder="Needed if not fully paid">
+        </label>
+        <datalist id="customer-list"></datalist>
+        <label>Amount paid (Ks)
+          <input id="paid" type="number" min="0" step="1" inputmode="numeric">
+        </label>
+        <div class="credit-line" id="credit-line"><span>Credit (still owed)</span><span id="credit" class="money">0 Ks</span></div>
+      </div>
       <div class="cart-actions">
         <button id="clear" class="btn" type="button">Clear</button>
         <button id="checkout" class="btn btn-primary" type="button" disabled>Checkout &amp; print</button>

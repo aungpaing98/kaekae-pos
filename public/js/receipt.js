@@ -27,6 +27,13 @@ async function render() {
     )
     .join('');
   $('#total').textContent = money(sale.total);
+  $('#customer').textContent = sale.customer_name ?? '';
+  $('#customer-row').hidden = !sale.customer_name;
+  // Paid / balance lines only when something is still owed, so a normal receipt stays short.
+  $('#credit-rows').hidden = sale.credit <= 0 || Boolean(sale.voided_at);
+  $('#paid').textContent = money(sale.paid);
+  $('#credit').textContent = money(sale.credit);
+  $('#void-stamp').hidden = !sale.voided_at;
   $('#receipt').hidden = false;
   document.title = `Receipt ${sale.receipt_no}`;
 

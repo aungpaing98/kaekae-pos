@@ -28,6 +28,8 @@
     <div class="r-row"><span>Receipt</span><span id="receipt-no"></span></div>
     <div class="r-row"><span>Date</span><span id="receipt-date"></span></div>
     <div class="r-row" id="cashier-row"><span>Cashier</span><span id="cashier"></span></div>
+    <div class="r-row" id="customer-row"><span>Customer</span><span id="customer"></span></div>
+    <div class="r-void" id="void-stamp" hidden>CANCELLED</div>
     <hr>
     <table class="r-items">
       <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
@@ -35,6 +37,10 @@
     </table>
     <hr>
     <div class="r-row r-total"><span>TOTAL</span><span id="total"></span></div>
+    <div id="credit-rows" hidden>
+      <div class="r-row"><span>Paid</span><span id="paid"></span></div>
+      <div class="r-row r-credit"><span>Balance due</span><span id="credit"></span></div>
+    </div>
     <hr>
     <footer class="r-center" id="shop-footer"></footer>
   </article>

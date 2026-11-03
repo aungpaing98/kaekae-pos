@@ -4,7 +4,18 @@ import { createUser, getSessionUser, listUsers, login, logout, updateUser } from
 import { shop, timeZone } from './config.js';
 import { HttpError } from './errors.js';
 import { adjustStock, createProduct, listProducts, updateProduct } from './products.js';
-import { checkout, getSale, listSales } from './sales.js';
+import { creditWorkbook, exportFileName, salesWorkbook, sortSales } from './export.js';
+import {
+  addPayment,
+  checkout,
+  creditSummary,
+  deletePayment,
+  editSale,
+  getSale,
+  listCustomers,
+  listSales,
+  voidSale,
+} from './sales.js';
 
 const publicDir = path.join(import.meta.dirname, '..', 'public');
 const COOKIE = 'pos_session';
@@ -67,9 +78,43 @@ export function createApp(db, { secureCookies = false } = {}) {
     res.json(await adjustStock(db, Number(req.params.id), req.body?.change));
   });
 
-  app.get('/api/sales', async (req, res) => res.json(await listSales(db, { date: req.query.date })));
+  const salesFilter = (query) => ({
+    from: query.from,
+    to: query.to,
+    creditOnly: query.credit === '1',
+    includeVoided: query.voided === '1',
+  });
+  const sendXlsx = (res, fileName, buffer) => {
+    res.set({
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${fileName}"`,
+    });
+    res.send(Buffer.from(buffer));
+  };
+
+  app.get('/api/sales', async (req, res) => res.json(await listSales(db, salesFilter(req.query))));
+  app.get('/api/sales/export', async (req, res) => {
+    const result = await listSales(db, salesFilter(req.query));
+    result.sales = sortSales(result.sales, req.query.sort, req.query.dir);
+    sendXlsx(res, exportFileName('kaekae_pos_transaction'), await salesWorkbook(db, result));
+  });
   app.get('/api/sales/:id', async (req, res) => res.json(await getSale(db, Number(req.params.id))));
-  app.post('/api/sales', async (req, res) => res.status(201).json(await checkout(db, req.body?.items, req.user.id)));
+  app.post('/api/sales', async (req, res) => res.status(201).json(await checkout(db, req.body ?? {}, req.user.id)));
+  app.put('/api/sales/:id', ownerOnly, async (req, res) => {
+    res.json(await editSale(db, Number(req.params.id), req.body ?? {}, req.user.id));
+  });
+  app.post('/api/sales/:id/void', ownerOnly, async (req, res) => res.json(await voidSale(db, Number(req.params.id), req.user.id)));
+  app.post('/api/sales/:id/payments', async (req, res) => {
+    res.status(201).json(await addPayment(db, Number(req.params.id), req.body ?? {}, req.user.id));
+  });
+  app.delete('/api/payments/:id', ownerOnly, async (req, res) => res.json(await deletePayment(db, Number(req.params.id))));
+
+  app.get('/api/customers', async (req, res) => res.json(await listCustomers(db)));
+  app.get('/api/credit', async (req, res) => res.json(await creditSummary(db, req.query.month)));
+  app.get('/api/credit/export', async (req, res) => {
+    const summary = await creditSummary(db, req.query.month);
+    sendXlsx(res, exportFileName(`kaekae_pos_credit_${summary.month.replace('-', '')}`), await creditWorkbook(summary));
+  });
 
   app.get('/api/users', ownerOnly, async (req, res) => res.json(await listUsers(db)));
   app.post('/api/users', ownerOnly, async (req, res) => res.status(201).json(await createUser(db, req.body ?? {})));

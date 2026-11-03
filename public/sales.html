@@ -24,22 +24,68 @@
     <h1>Transactions</h1>
     <div id="message" class="msg msg-error" role="alert" hidden></div>
 
-    <div class="toolbar">
-      <label>Day <input id="date" type="date"></label>
-      <div class="stats">
-        <div class="stat"><div class="stat-label">Sales</div><div class="stat-value" id="count">0</div></div>
-        <div class="stat"><div class="stat-label">Total</div><div class="stat-value money" id="sum">0 Ks</div></div>
+    <form id="filters" class="panel toolbar">
+      <label>From <input id="from" name="from" type="date" required></label>
+      <label>To <input id="to" name="to" type="date" required></label>
+      <div class="quick">
+        <button class="btn btn-sm" type="button" data-range="today">Today</button>
+        <button class="btn btn-sm" type="button" data-range="month">This month</button>
+        <button class="btn btn-sm" type="button" data-range="last-month">Last month</button>
       </div>
+      <label class="check"><input id="credit-only" type="checkbox"> Only with credit</label>
+      <label class="check"><input id="show-voided" type="checkbox"> Show cancelled</label>
+      <button id="export" class="btn btn-primary toolbar-end" type="button">Export to Excel</button>
+    </form>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Sales</div><div class="stat-value" id="count">0</div></div>
+      <div class="stat"><div class="stat-label">Total</div><div class="stat-value money" id="sum-total">0 Ks</div></div>
+      <div class="stat"><div class="stat-label">Paid</div><div class="stat-value money" id="sum-paid">0 Ks</div></div>
+      <div class="stat stat-credit"><div class="stat-label">Credit owed</div><div class="stat-value money" id="sum-credit">0 Ks</div></div>
     </div>
 
     <div class="panel table-wrap">
-      <table>
+      <table id="sales-table" class="sortable">
         <thead>
-          <tr><th>Receipt no.</th><th>Time</th><th>Cashier</th><th class="num">Items</th><th class="num">Total</th><th></th></tr>
+          <tr>
+            <th data-sort="receipt_no">Receipt no.</th>
+            <th data-sort="created_at">Date</th>
+            <th data-sort="customer_name">Customer</th>
+            <th data-sort="cashier_name">Cashier</th>
+            <th data-sort="item_count" class="num">Items</th>
+            <th data-sort="total" class="num">Total</th>
+            <th data-sort="paid" class="num">Paid</th>
+            <th data-sort="credit" class="num">Credit</th>
+            <th data-sort="last_payment_at">Last payment</th>
+            <th></th>
+          </tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
     </div>
+
+    <section class="section">
+      <h2>Credit owed at month end</h2>
+      <p class="muted">What each customer still owed on the last day of the month: sales made by then, minus payments received by then.</p>
+      <div class="panel toolbar">
+        <label>Month <select id="month"></select></label>
+        <div class="stat stat-credit"><div class="stat-label">Total owed</div><div class="stat-value money" id="credit-total">0 Ks</div></div>
+        <button id="export-credit" class="btn toolbar-end" type="button">Export to Excel</button>
+      </div>
+      <div class="panel table-wrap">
+        <table id="credit-table" class="sortable">
+          <thead>
+            <tr>
+              <th data-sort="customer_name">Customer</th>
+              <th data-sort="unpaid_sales" class="num">Unpaid sales</th>
+              <th data-sort="credit" class="num">Credit owed</th>
+              <th data-sort="oldest_sale_at">Oldest unpaid sale</th>
+            </tr>
+          </thead>
+          <tbody id="credit-rows"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script type="module" src="/js/sales.js"></script>

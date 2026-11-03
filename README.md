@@ -2,15 +2,23 @@
 
 A simple point-of-sale for a retail shop. Prices are in Myanmar kyats (Ks); times are Myanmar time.
 
-## What it does (v0.2)
+## What it does (v0.3)
 
-- **Log in**: each staff member has their own account. **Owners** manage products, stock and staff;
-  **cashiers** sell and reprint receipts. Every sale records who made it.
+- **Log in**: each staff member has their own account. **Owners** manage products, stock, staff and can
+  edit or cancel transactions; **cashiers** sell, record payments and reprint receipts. Every sale records who made it.
 - **New sale**: tap products or scan/type a SKU. Stock is checked as you add items.
-- **Checkout**: one database transaction checks stock again, prices the order from the database, subtracts stock and records the sale. If anything is short, nothing changes.
-- **Receipt**: opens and prints automatically after checkout. Laid out for an 80mm/58mm thermal roll; also prints fine on A4.
+- **Checkout**: enter the customer name and the amount paid (defaults to the full total); the rest is
+  **credit**, and a customer name is required for it. One database transaction checks stock again,
+  prices the order from the database, subtracts stock and records the sale. If anything is short, nothing changes.
+- **Receipt**: opens and prints automatically after checkout, with paid and balance due for credit sales.
+  Laid out for an 80mm/58mm thermal roll; also prints fine on A4.
+- **Transactions**: filter by From / To date, only-with-credit, or include cancelled; click any column
+  header to sort; **Export to Excel** (`kaekae_pos_transaction_YYYYMMDD_HHMM.xlsx`, sheets: Transactions, Items, Payments).
+- **Credit owed at month end**: per customer, what was still unpaid on the last day of a chosen month; exportable.
+- **Transaction page**: payment history and **Record payment** for later payments toward credit.
+  Owners can **edit** items, quantities and customer (stock adjusts by the difference; old items keep
+  their sale price), remove a mistaken payment, or **cancel** the sale (stock returned, kept in the list as Cancelled).
 - **Products** (owner): add or edit products, add or remove stock (every change is logged), archive products you no longer sell.
-- **Transactions**: sales per day with count and total; reopen or reprint any receipt.
 - **Staff** (owner): add staff, reset passwords, disable accounts.
 
 ## Run it on your computer
