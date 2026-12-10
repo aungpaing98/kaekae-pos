@@ -1,4 +1,5 @@
-import { amount, api, dateTime, esc, money, showMessage } from './common.js';
+import { amount, api, dateTime, esc, money, saveFile, showMessage } from './common.js';
+import { receiptPdf } from './receipt-pdf.js';
 
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -36,6 +37,8 @@ async function render() {
   $('#void-stamp').hidden = !sale.voided_at;
   $('#receipt').hidden = false;
   document.title = `Receipt ${sale.receipt_no}`;
+  $('#share').addEventListener('click', () => share(sale.receipt_no).catch((err) => showMessage($('#message'), err.message)));
+  $('#share').disabled = false;
 
   if (params.get('print') === '1') {
     // Drop the flag so refreshing the page does not print a second copy.
@@ -44,6 +47,25 @@ async function render() {
     await document.fonts.ready;
     print();
   }
+}
+
+// Opens the device's share menu (Viber, WeChat, Messenger...) with the receipt as a PDF.
+// Browsers that cannot share files get the PDF as a download instead.
+async function share(receiptNo) {
+  showMessage($('#message'), '');
+  showMessage($('#notice'), '');
+  const file = new File([receiptPdf($('#receipt'))], `kaekae_receipt_${receiptNo}.pdf`, { type: 'application/pdf' });
+
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (err) {
+      if (err.name === 'AbortError') return; // closed the menu without choosing an app
+    }
+  }
+  saveFile(file, file.name);
+  showMessage($('#notice'), `This browser cannot open a share menu, so ${file.name} was downloaded. Attach it in Viber, WeChat or Messenger.`);
 }
 
 $('#print').addEventListener('click', () => print());

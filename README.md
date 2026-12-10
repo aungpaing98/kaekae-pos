@@ -12,6 +12,7 @@ A simple point-of-sale for a retail shop. Prices are in Myanmar kyats (Ks); time
   prices the order from the database, subtracts stock and records the sale. If anything is short, nothing changes.
 - **Receipt**: opens and prints automatically after checkout, with paid and balance due for credit sales.
   Laid out for an 80mm/58mm thermal roll; also prints fine on A4.
+  **Share** sends it as a PDF through the device's share menu (Viber, WeChat, Messenger...), or downloads it where that is unsupported.
 - **Transactions**: filter by From / To date, only-with-credit, or include cancelled; click any column
   header to sort; **Export to Excel** (`kaekae_pos_transaction_YYYYMMDD_HHMM.xlsx`, sheets: Transactions, Items, Payments).
 - **Credit owed at month end**: per customer, what was still unpaid on the last day of a chosen month; exportable.

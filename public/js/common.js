@@ -47,7 +47,11 @@ export async function download(path) {
   if (res.status === 401) return void (location.href = '/login.html');
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Download failed (${res.status})`);
   const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'download.xlsx';
-  const url = URL.createObjectURL(await res.blob());
+  saveFile(await res.blob(), name);
+}
+
+export function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
   const link = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(link);
   link.click();
