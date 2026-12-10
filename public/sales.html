@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Transactions · ကဲကဲ POS</title>
+  <script src="/js/lang.js"></script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/css/app.css">
@@ -12,12 +17,19 @@
   <header class="topbar">
     <span class="brand">ကဲကဲ POS</span>
     <nav>
-      <a href="/">New sale</a>
-      <a href="/products.html" data-owner>Products</a>
-      <a href="/sales.html" aria-current="page">Transactions</a>
-      <a href="/users.html" data-owner>Staff</a>
+      <a href="/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/></svg><span>New sale</span></a>
+      <a href="/products.html" data-owner><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span>Products</span></a>
+      <a href="/sales.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg><span>Transactions</span></a>
+      <a href="/users.html" data-owner><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>Staff</span></a>
     </nav>
-    <div class="account"><span id="who"></span><button id="logout" class="btn btn-sm" type="button">Log out</button></div>
+    <div class="account">
+      <span id="who"></span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="my">မြန်မာ</button>
+      </div>
+      <button id="logout" class="btn btn-sm" type="button">Log out</button>
+    </div>
   </header>
 
   <main>
@@ -25,16 +37,20 @@
     <div id="message" class="msg msg-error" role="alert" hidden></div>
 
     <form id="filters" class="panel toolbar">
-      <label>From <input id="from" name="from" type="date" required></label>
-      <label>To <input id="to" name="to" type="date" required></label>
+      <div class="period phone-only">
+        <strong id="period"></strong>
+        <button id="toggle-filters" class="btn btn-sm" type="button" aria-expanded="false">Filters</button>
+      </div>
+      <label class="extra">From <input id="from" name="from" type="date" required></label>
+      <label class="extra">To <input id="to" name="to" type="date" required></label>
       <div class="quick">
         <button class="btn btn-sm" type="button" data-range="today">Today</button>
         <button class="btn btn-sm" type="button" data-range="month">This month</button>
         <button class="btn btn-sm" type="button" data-range="last-month">Last month</button>
       </div>
-      <label class="check"><input id="credit-only" type="checkbox"> Only with credit</label>
-      <label class="check"><input id="show-voided" type="checkbox"> Show cancelled</label>
-      <button id="export" class="btn btn-primary toolbar-end" type="button">Export to Excel</button>
+      <label class="check extra"><input id="credit-only" type="checkbox"> Only with credit</label>
+      <label class="check extra"><input id="show-voided" type="checkbox"> Show cancelled</label>
+      <button id="export" class="btn btn-primary toolbar-end extra" type="button">Export to Excel</button>
     </form>
 
     <div class="stats">
@@ -44,8 +60,22 @@
       <div class="stat stat-credit"><div class="stat-label">Credit owed</div><div class="stat-value money" id="sum-credit">0 Ks</div></div>
     </div>
 
+    <div class="list-tools phone-only">
+      <label>Sort by
+        <select id="sort">
+          <option value="created_at desc">Newest first</option>
+          <option value="created_at asc">Oldest first</option>
+          <option value="total desc">Highest total</option>
+          <option value="credit desc">Highest credit</option>
+          <option value="customer_name asc">Customer A-Z</option>
+          <option value="" disabled hidden>Other order</option>
+        </select>
+      </label>
+      <a class="btn" href="#month-end">Month-end credit</a>
+    </div>
+
     <div class="panel table-wrap">
-      <table id="sales-table" class="sortable">
+      <table id="sales-table" class="sortable cards sales-cards">
         <thead>
           <tr>
             <th data-sort="receipt_no">Receipt no.</th>
@@ -64,7 +94,7 @@
       </table>
     </div>
 
-    <section class="section">
+    <section class="section" id="month-end">
       <h2>Credit owed at month end</h2>
       <p class="muted">What each customer still owed on the last day of the month: sales made by then, minus payments received by then.</p>
       <div class="panel toolbar">
@@ -73,7 +103,7 @@
         <button id="export-credit" class="btn toolbar-end" type="button">Export to Excel</button>
       </div>
       <div class="panel table-wrap">
-        <table id="credit-table" class="sortable">
+        <table id="credit-table" class="sortable cards credit-cards">
           <thead>
             <tr>
               <th data-sort="customer_name">Customer</th>

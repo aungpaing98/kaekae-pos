@@ -1,4 +1,5 @@
-import { api, esc, initNav, money, showMessage } from './common.js';
+import { api, esc, initNav, isPhone, money, showMessage } from './common.js';
+import { t } from './i18n.js';
 
 const searchEl = document.querySelector('#search');
 const productsEl = document.querySelector('#products');
@@ -12,6 +13,8 @@ const customerListEl = document.querySelector('#customer-list');
 const paidEl = document.querySelector('#paid');
 const creditEl = document.querySelector('#credit');
 const creditLineEl = document.querySelector('#credit-line');
+const searchMessageEl = document.querySelector('#search-message');
+const cartBarEl = document.querySelector('#cart-bar');
 
 let products = [];
 const cart = new Map(); // productId -> qty, in the order items were added
@@ -19,6 +22,35 @@ let total = 0;
 let paidEdited = false; // until the cashier types an amount, "paid" follows the total
 
 const findProduct = (id) => products.find((p) => p.id === id);
+
+// On small screens the order is hidden behind the products, so messages show in both places.
+function say(message) {
+  showMessage(messageEl, message);
+  showMessage(searchMessageEl, message);
+}
+
+// The unfinished order survives a reload, a language change or a tap on another page.
+function saveOrder() {
+  const order = { cart: [...cart], customer: customerEl.value, paid: paidEdited ? paidEl.value : null };
+  sessionStorage.setItem('pos_order', JSON.stringify(order));
+}
+
+function restoreOrder() {
+  const order = JSON.parse(sessionStorage.getItem('pos_order') ?? 'null');
+  if (!order) return;
+  for (const [id, qty] of order.cart) cart.set(id, qty);
+  customerEl.value = order.customer;
+  paidEdited = order.paid !== null;
+  if (paidEdited) paidEl.value = order.paid;
+}
+
+function emptyOrder() {
+  cart.clear();
+  customerEl.value = '';
+  paidEdited = false;
+  say('');
+  render();
+}
 
 async function loadProducts() {
   products = await api('/api/products');
@@ -40,12 +72,12 @@ function matchingProducts() {
 function setQty(id, qty) {
   const product = findProduct(id);
   if (!product) return;
-  showMessage(messageEl, '');
+  say('');
   if (!Number.isInteger(qty) || qty <= 0) {
     cart.delete(id);
   } else if (qty > product.stock) {
     cart.set(id, product.stock);
-    showMessage(messageEl, `Only ${product.stock} × ${product.name} in stock`);
+    say(t('Only {n} × {name} in stock', { n: product.stock, name: product.name }));
   } else {
     cart.set(id, qty);
   }
@@ -59,17 +91,19 @@ function render() {
   productsEl.innerHTML = list.length
     ? list
         .map((p) => {
-          const left = p.stock - (cart.get(p.id) ?? 0);
+          const inCart = cart.get(p.id) ?? 0;
+          const left = p.stock - inCart;
           return `
-            <button class="tile" type="button" data-id="${p.id}" ${left <= 0 ? 'disabled' : ''}>
+            <button class="tile ${inCart ? 'in-cart' : ''}" type="button" data-id="${p.id}" ${left <= 0 ? 'disabled' : ''}>
               <span class="tile-name">${esc(p.name)}</span>
               <span class="tile-sku">${esc(p.sku)}</span>
               <span class="tile-price money">${money(p.price)}</span>
-              <span class="tile-stock ${left <= 5 ? 'low' : ''}">${left <= 0 ? 'Out of stock' : `${left} left`}</span>
+              <span class="tile-stock ${left <= 5 ? 'low' : ''}">${left <= 0 ? t('Out of stock') : t('{n} left', { n: left })}</span>
+              ${inCart ? `<span class="tile-qty">${inCart}</span>` : ''}
             </button>`;
         })
         .join('')
-    : `<p class="empty">${products.length ? 'No products match.' : 'No products yet. Add some on the Products page.'}</p>`;
+    : `<p class="empty">${products.length ? t('No products match.') : t('No products yet. Add some on the Products page.')}</p>`;
 
   total = 0;
   cartEl.innerHTML = cart.size
@@ -82,23 +116,29 @@ function render() {
             <div class="cart-line" data-id="${id}">
               <div>
                 <div class="cart-line-name">${esc(p.name)}</div>
-                <div class="cart-line-price money">${money(p.price)} each</div>
+                <div class="cart-line-price money">${t('{price} each', { price: money(p.price) })}</div>
               </div>
               <div class="money num"><strong>${money(lineTotal)}</strong></div>
               <div class="qty">
-                <button class="btn" type="button" data-action="dec" aria-label="One less">−</button>
-                <input type="number" min="1" max="${p.stock}" value="${qty}" aria-label="Quantity of ${esc(p.name)}">
-                <button class="btn" type="button" data-action="inc" aria-label="One more" ${qty >= p.stock ? 'disabled' : ''}>+</button>
+                <button class="btn" type="button" data-action="dec" aria-label="${t('One less')}">−</button>
+                <input type="number" inputmode="numeric" min="1" max="${p.stock}" value="${qty}" aria-label="${esc(t('Quantity of {name}', { name: p.name }))}">
+                <button class="btn" type="button" data-action="inc" aria-label="${t('One more')}" ${qty >= p.stock ? 'disabled' : ''}>+</button>
               </div>
-              <div class="num"><button class="btn btn-sm btn-danger" type="button" data-action="remove">Remove</button></div>
+              <div class="num"><button class="btn btn-sm btn-danger" type="button" data-action="remove">${t('Remove')}</button></div>
             </div>`;
         })
         .join('')
-    : '<p class="empty">Tap a product or scan a SKU to add it.</p>';
+    : `<p class="empty">${t('Tap a product or scan a SKU to add it.')}</p>`;
 
   totalEl.textContent = money(total);
   if (!paidEdited) paidEl.value = total;
   renderPayment();
+
+  const count = [...cart.values()].reduce((sum, qty) => sum + qty, 0);
+  cartBarEl.hidden = count === 0;
+  document.querySelector('#cart-count').textContent = count === 1 ? t('1 item') : t('{n} items', { n: count });
+  document.querySelector('#cart-sum').textContent = money(total);
+  saveOrder();
 }
 
 function paidAmount() {
@@ -115,9 +155,11 @@ function renderPayment() {
 // Returns a message if the payment cannot be accepted, otherwise ''.
 function paymentProblem() {
   const paid = paidAmount();
-  if (!Number.isInteger(paid) || paid < 0) return 'Amount paid must be a whole number of kyats';
-  if (paid > total) return `Amount paid is more than the total (${money(total)}). Enter what the shop keeps, not the cash handed over.`;
-  if (paid < total && !customerEl.value.trim()) return 'Enter the customer name for a sale on credit';
+  if (!Number.isInteger(paid) || paid < 0) return t('Amount paid must be a whole number of kyats');
+  if (paid > total) {
+    return t('Amount paid is more than the total ({total}). Enter what the shop keeps, not the cash handed over.', { total: money(total) });
+  }
+  if (paid < total && !customerEl.value.trim()) return t('Enter the customer name for a sale on credit');
   return '';
 }
 
@@ -129,7 +171,9 @@ async function loadCustomers() {
 paidEl.addEventListener('input', () => {
   paidEdited = paidEl.value !== '';
   renderPayment();
+  saveOrder();
 });
+customerEl.addEventListener('input', saveOrder);
 
 productsEl.addEventListener('click', (e) => {
   const tile = e.target.closest('.tile');
@@ -150,7 +194,9 @@ cartEl.addEventListener('change', (e) => {
   if (e.target.matches('.qty input')) setQty(Number(e.target.closest('.cart-line').dataset.id), Number(e.target.value));
 });
 
-searchEl.addEventListener('input', render);
+searchEl.addEventListener('input', () => {
+  if (products.length) render();
+});
 searchEl.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
@@ -165,38 +211,61 @@ searchEl.addEventListener('keydown', (e) => {
     searchEl.value = '';
     render();
   } else {
-    showMessage(messageEl, matches.length ? 'Several products match. Tap the one you want.' : `No product with SKU "${searchEl.value.trim()}"`);
+    const sku = searchEl.value.trim();
+    say(matches.length ? t('Several products match. Tap the one you want.') : t('No product with SKU "{sku}"', { sku }));
   }
 });
 
 clearBtn.addEventListener('click', () => {
-  cart.clear();
-  customerEl.value = '';
-  paidEdited = false;
-  showMessage(messageEl, '');
-  render();
-  searchEl.focus();
+  emptyOrder();
+  closeOrder();
+  if (!isPhone) searchEl.focus(); // on a phone this would open the keyboard
 });
+
+// ---- The order on small screens: a bar at the bottom opens it over the products ----
+
+const orderOpen = () => document.body.classList.contains('order-open');
+
+// Opening adds a history step, so the phone's Back button closes the order instead of leaving the page.
+cartBarEl.addEventListener('click', () => {
+  history.pushState({ order: true }, '');
+  document.body.classList.add('order-open');
+});
+function closeOrder() {
+  if (orderOpen()) history.back();
+}
+document.querySelector('#close-order').addEventListener('click', closeOrder);
+const showOrderState = () => document.body.classList.toggle('order-open', Boolean(history.state?.order));
+window.addEventListener('popstate', showOrderState);
+showOrderState(); // reloaded while open
 
 checkoutBtn.addEventListener('click', async () => {
   const problem = paymentProblem();
   if (problem) {
-    showMessage(messageEl, problem);
+    say(problem);
+    messageEl.scrollIntoView({ block: 'nearest' });
     return;
   }
   checkoutBtn.disabled = true;
-  showMessage(messageEl, '');
+  say('');
   try {
     const items = [...cart].map(([productId, qty]) => ({ productId, qty }));
     const body = { items, customerName: customerEl.value, paid: paidAmount() };
     const sale = await api('/api/sales', { method: 'POST', body });
-    location.href = `/receipt.html?id=${sale.id}&print=1`;
+    emptyOrder(); // so going Back never shows, or sells, the same order again
+    const url = `/receipt.html?id=${sale.id}&print=1`;
+    if (orderOpen()) location.replace(url);
+    else location.href = url;
   } catch (err) {
-    showMessage(messageEl, err.message);
+    say(err.message);
+    messageEl.scrollIntoView({ block: 'nearest' });
     await loadProducts();
   }
 });
 
+if (isPhone) checkoutBtn.textContent = t('Checkout');
+else searchEl.focus();
 initNav();
-loadProducts().catch((err) => showMessage(messageEl, err.message));
+restoreOrder();
+loadProducts().catch((err) => say(err.message));
 loadCustomers().catch(() => {}); // autocomplete only; the sale works without it

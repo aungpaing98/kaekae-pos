@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   <title>Transaction · ကဲကဲ POS</title>
+  <script src="/js/lang.js"></script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="/css/app.css">
@@ -12,12 +17,19 @@
   <header class="topbar">
     <span class="brand">ကဲကဲ POS</span>
     <nav>
-      <a href="/">New sale</a>
-      <a href="/products.html" data-owner>Products</a>
-      <a href="/sales.html" aria-current="page">Transactions</a>
-      <a href="/users.html" data-owner>Staff</a>
+      <a href="/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/></svg><span>New sale</span></a>
+      <a href="/products.html" data-owner><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span>Products</span></a>
+      <a href="/sales.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg><span>Transactions</span></a>
+      <a href="/users.html" data-owner><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14.5a7 7 0 0 1 4 6.5"/></svg><span>Staff</span></a>
     </nav>
-    <div class="account"><span id="who"></span><button id="logout" class="btn btn-sm" type="button">Log out</button></div>
+    <div class="account">
+      <span id="who"></span>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="my">မြန်မာ</button>
+      </div>
+      <button id="logout" class="btn btn-sm" type="button">Log out</button>
+    </div>
   </header>
 
   <main class="narrow">
@@ -26,7 +38,7 @@
       <h1 id="title">Transaction</h1>
       <span id="status"></span>
       <div class="title-actions">
-        <a id="receipt-link" class="btn" href="#">View / print receipt</a>
+        <a id="receipt-link" class="btn" href="#">View receipt</a>
         <button id="void" class="btn btn-danger" type="button" hidden>Cancel transaction</button>
       </div>
     </div>
@@ -50,7 +62,7 @@
         <div><div class="stat-label">Paid</div><div class="stat-value money" id="paid"></div></div>
         <div class="stat-credit"><div class="stat-label">Credit owed</div><div class="stat-value money" id="credit"></div></div>
       </div>
-      <table>
+      <table class="cards payment-cards">
         <thead><tr><th>Date</th><th class="num">Amount</th><th>Recorded by</th><th></th></tr></thead>
         <tbody id="payments"></tbody>
       </table>

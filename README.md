@@ -2,7 +2,7 @@
 
 A simple point-of-sale for a retail shop. Prices are in Myanmar kyats (Ks); times are Myanmar time.
 
-## What it does (v0.3)
+## What it does (v0.4)
 
 - **Log in**: each staff member has their own account. **Owners** manage products, stock, staff and can
   edit or cancel transactions; **cashiers** sell, record payments and reprint receipts. Every sale records who made it.
@@ -13,6 +13,10 @@ A simple point-of-sale for a retail shop. Prices are in Myanmar kyats (Ks); time
 - **Receipt**: opens and prints automatically after checkout, with paid and balance due for credit sales.
   Laid out for an 80mm/58mm thermal roll; also prints fine on A4.
   **Share** sends it as a PDF through the device's share menu (Viber, WeChat, Messenger...), or downloads it where that is unsupported.
+  Computers open the print window after each sale; phones show the receipt with Share first.
+- **English or Burmese**: the switch is on the login page and in the header, remembered on each device.
+  Receipts follow it too; Excel files stay in English. Change the wording in `public/js/my.js`.
+- **Phones**: menu along the bottom, the order opens from a bar, tables become cards. Can be added to the home screen.
 - **Transactions**: filter by From / To date, only-with-credit, or include cancelled; click any column
   header to sort; **Export to Excel** (`kaekae_pos_transaction_YYYYMMDD_HHMM.xlsx`, sheets: Transactions, Items, Payments).
 - **Credit owed at month end**: per customer, what was still unpaid on the last day of a chosen month; exportable.
@@ -70,6 +74,7 @@ src/auth.js       passwords, sessions, staff accounts
 src/products.js   products and stock changes
 src/sales.js      checkout, receipts, transaction history
 src/app.js        HTTP API, login checks (Express)
+public/js/my.js   the Burmese wording
 public/           the screens (plain HTML/CSS/JS, no build step)
 render.yaml       Render deployment settings
 test/             node:test tests

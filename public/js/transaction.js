@@ -1,4 +1,5 @@
 import { api, dateOnly, dateTime, esc, initNav, money, showMessage, today } from './common.js';
+import { t } from './i18n.js';
 
 const $ = (selector) => document.querySelector(selector);
 const id = Number(new URLSearchParams(location.search).get('id'));
@@ -17,6 +18,7 @@ const editable = () => isOwner() && !sale.voided_at;
 function flash(text) {
   showMessage(messageEl, '');
   showMessage(noticeEl, text);
+  noticeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function fail(err) {
@@ -29,23 +31,24 @@ function fail(err) {
 
 function render() {
   document.title = `${sale.receipt_no} · ကဲကဲ POS`;
-  $('#title').textContent = `Receipt ${sale.receipt_no}`;
+  $('#title').textContent = t('Receipt {no}', { no: sale.receipt_no });
   $('#status').innerHTML = sale.voided_at
-    ? '<span class="badge badge-danger">Cancelled</span>'
+    ? `<span class="badge badge-danger">${t('Cancelled')}</span>`
     : sale.credit > 0
-      ? '<span class="badge badge-warn">Credit</span>'
-      : '<span class="badge badge-ok">Paid</span>';
+      ? `<span class="badge badge-warn">${t('Credit')}</span>`
+      : `<span class="badge badge-ok">${t('Paid')}</span>`;
   $('#receipt-link').href = `/receipt.html?id=${sale.id}`;
   $('#void').hidden = !editable();
   $('#edit').hidden = !editable() || Boolean(draft);
 
+  const byWhom = (iso, name) => t('{date} by {name}', { date: dateTime(iso), name: esc(name ?? '?') });
   const facts = [
-    ['Date', dateTime(sale.created_at)],
-    ['Customer', sale.customer_name ? esc(sale.customer_name) : '<span class="muted">—</span>'],
-    ['Cashier', esc(sale.cashier_name ?? '—')],
+    [t('Date'), dateTime(sale.created_at)],
+    [t('Customer'), sale.customer_name ? esc(sale.customer_name) : '<span class="muted">—</span>'],
+    [t('Cashier'), esc(sale.cashier_name ?? '—')],
   ];
-  if (sale.updated_at) facts.push(['Last edited', `${dateTime(sale.updated_at)} by ${esc(sale.updated_by_name ?? '?')}`]);
-  if (sale.voided_at) facts.push(['Cancelled', `${dateTime(sale.voided_at)} by ${esc(sale.voided_by_name ?? '?')}`]);
+  if (sale.updated_at) facts.push([t('Last edited'), byWhom(sale.updated_at, sale.updated_by_name)]);
+  if (sale.voided_at) facts.push([t('Cancelled'), byWhom(sale.voided_at, sale.voided_by_name)]);
   $('#facts').innerHTML = facts.map(([label, value]) => `<div><div class="stat-label">${label}</div><div>${value}</div></div>`).join('');
 
   if (draft) renderDraft();
@@ -55,8 +58,8 @@ function render() {
 
 function renderItems() {
   $('#items').innerHTML = `
-    <table>
-      <thead><tr><th>Product</th><th class="num">Unit price</th><th class="num">Qty</th><th class="num">Amount</th></tr></thead>
+    <table class="cards item-cards">
+      <thead><tr><th>${t('Product')}</th><th class="num">${t('Unit price')}</th><th class="num">${t('Qty')}</th><th class="num">${t('Amount')}</th></tr></thead>
       <tbody>
         ${sale.items
           .map(
@@ -69,7 +72,7 @@ function renderItems() {
             </tr>`,
           )
           .join('')}
-        <tr class="total-row"><td colspan="3">Total</td><td class="num money">${money(sale.total)}</td></tr>
+        <tr class="total-row"><td colspan="3">${t('Total')}</td><td class="num money">${money(sale.total)}</td></tr>
       </tbody>
     </table>`;
 }
@@ -87,11 +90,11 @@ function renderPayments() {
             <td>${dateOnly(p.paid_at)}</td>
             <td class="num money">${money(p.amount)}</td>
             <td>${esc(p.created_by_name ?? '')}</td>
-            <td class="num">${editable() ? '<button class="btn btn-sm btn-danger" type="button" data-action="remove-payment">Remove</button>' : ''}</td>
+            <td class="num">${editable() ? `<button class="btn btn-sm btn-danger" type="button" data-action="remove-payment">${t('Remove')}</button>` : ''}</td>
           </tr>`,
         )
         .join('')
-    : '<tr><td colspan="4" class="empty">No payments yet.</td></tr>';
+    : `<tr><td colspan="4" class="empty">${t('No payments yet.')}</td></tr>`;
 
   paymentForm.hidden = Boolean(sale.voided_at) || sale.credit <= 0;
   paymentForm.elements.amount.max = sale.credit;
@@ -131,10 +134,16 @@ function renderDraft() {
   const available = products.filter((p) => p.active && !draft.lines.some((line) => line.productId === p.id) && p.stock > 0);
   const total = draftTotal();
   const credit = total - sale.paid;
+  const creditNote =
+    credit > 0
+      ? t('Credit after saving: {amount}', { amount: `<strong>${money(credit)}</strong>` })
+      : credit < 0
+        ? `<span class="credit">${t('Paid is more than the new total. Remove a payment first.')}</span>`
+        : t('Fully paid after saving.');
   $('#items').innerHTML = `
-    <p class="muted">Existing items keep the price they were sold at. Stock is adjusted when you save.</p>
-    <table>
-      <thead><tr><th>Product</th><th class="num">Unit price</th><th class="num">Qty</th><th class="num">Amount</th><th></th></tr></thead>
+    <p class="muted">${t('Existing items keep the price they were sold at. Stock is adjusted when you save.')}</p>
+    <table class="cards edit-cards">
+      <thead><tr><th>${t('Product')}</th><th class="num">${t('Unit price')}</th><th class="num">${t('Qty')}</th><th class="num">${t('Amount')}</th><th></th></tr></thead>
       <tbody>
         ${draft.lines
           .map(
@@ -142,31 +151,31 @@ function renderDraft() {
             <tr data-index="${index}">
               <td>${esc(line.name)} <span class="muted">${esc(line.sku)}</span></td>
               <td class="num money">${money(line.unitPrice)}</td>
-              <td class="num"><input class="qty-input" type="number" min="1" max="${maxQty(line)}" value="${line.qty}" aria-label="Quantity of ${esc(line.name)}"></td>
+              <td class="num"><input class="qty-input" type="number" inputmode="numeric" min="1" max="${maxQty(line)}" value="${line.qty}" aria-label="${esc(t('Quantity of {name}', { name: line.name }))}"></td>
               <td class="num money">${money(line.unitPrice * line.qty)}</td>
-              <td class="num"><button class="btn btn-sm btn-danger" type="button" data-action="remove-line">Remove</button></td>
+              <td class="num"><button class="btn btn-sm btn-danger" type="button" data-action="remove-line">${t('Remove')}</button></td>
             </tr>`,
           )
           .join('')}
-        <tr class="total-row"><td colspan="3">New total</td><td class="num money">${money(total)}</td><td></td></tr>
+        <tr class="total-row"><td colspan="3">${t('New total')}</td><td class="num money">${money(total)}</td><td></td></tr>
       </tbody>
     </table>
     <div class="inline-form">
-      <label>Add product
+      <label>${t('Add product')}
         <select id="add-product">
-          <option value="">Choose…</option>
-          ${available.map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.sku)}) · ${money(p.price)} · ${p.stock} left</option>`).join('')}
+          <option value="">${t('Choose…')}</option>
+          ${available.map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.sku)}) · ${money(p.price)} · ${t('{n} left', { n: p.stock })}</option>`).join('')}
         </select>
       </label>
-      <button class="btn" type="button" data-action="add-line">Add</button>
+      <button class="btn" type="button" data-action="add-line">${t('Add')}</button>
     </div>
     <div class="inline-form">
-      <label>Customer name <input id="draft-customer" type="text" value="${esc(draft.customerName)}"></label>
-      <div class="muted">${sale.paid ? `Already paid: ${money(sale.paid)}. ` : ''}${credit > 0 ? `Credit after saving: <strong>${money(credit)}</strong>` : credit < 0 ? `<span class="credit">Paid is more than the new total. Remove a payment first.</span>` : 'Fully paid after saving.'}</div>
+      <label>${t('Customer name')} <input id="draft-customer" type="text" value="${esc(draft.customerName)}"></label>
+      <div class="muted">${sale.paid ? `${t('Already paid: {amount}.', { amount: money(sale.paid) })} ` : ''}${creditNote}</div>
     </div>
     <div class="form-actions">
-      <button class="btn btn-primary" type="button" data-action="save">Save changes</button>
-      <button class="btn" type="button" data-action="discard">Discard</button>
+      <button class="btn btn-primary" type="button" data-action="save">${t('Save changes')}</button>
+      <button class="btn" type="button" data-action="discard">${t('Discard')}</button>
     </div>`;
 }
 
@@ -200,7 +209,7 @@ $('#items').addEventListener('click', async (e) => {
   }
   if (action === 'save') {
     draft.customerName = $('#draft-customer').value;
-    if (!draft.lines.length) return fail(new Error('A sale needs at least one item. To remove it completely, use "Cancel transaction".'));
+    if (!draft.lines.length) return fail(new Error(t('A sale needs at least one item. To remove it completely, use "Cancel transaction".')));
     try {
       sale = await api(`/api/sales/${id}`, {
         method: 'PUT',
@@ -209,7 +218,7 @@ $('#items').addEventListener('click', async (e) => {
       draft = null;
       products = await api('/api/products?all=1');
       render();
-      flash('Saved. Stock has been updated.');
+      flash(t('Saved. Stock has been updated.'));
     } catch (err) {
       fail(err);
     }
@@ -220,15 +229,14 @@ $('#edit').addEventListener('click', startEdit);
 
 $('#void').addEventListener('click', async () => {
   const sure = confirm(
-    `Cancel receipt ${sale.receipt_no}?\n\nThe items go back into stock and it no longer counts in totals or credit. ` +
-      'It stays in the list marked "Cancelled". This cannot be undone.',
+    `${t('Cancel receipt {no}?', { no: sale.receipt_no })}\n\n${t('The items go back into stock and it no longer counts in totals or credit. It stays in the list marked "Cancelled". This cannot be undone.')}`,
   );
   if (!sure) return;
   try {
     sale = await api(`/api/sales/${id}/void`, { method: 'POST' });
     draft = null;
     render();
-    flash('Transaction cancelled. Stock has been returned.');
+    flash(t('Transaction cancelled. Stock has been returned.'));
   } catch (err) {
     fail(err);
   }
@@ -246,7 +254,7 @@ paymentForm.addEventListener('submit', async (e) => {
     });
     paymentForm.reset();
     render();
-    flash(`Payment of ${money(amount)} recorded.`);
+    flash(t('Payment of {amount} recorded.', { amount: money(amount) }));
   } catch (err) {
     fail(err);
   }
@@ -255,11 +263,15 @@ paymentForm.addEventListener('submit', async (e) => {
 $('#payments').addEventListener('click', async (e) => {
   if (e.target.dataset.action !== 'remove-payment') return;
   const payment = sale.payments.find((p) => p.id === Number(e.target.closest('tr').dataset.id));
-  if (!confirm(`Remove the payment of ${money(payment.amount)} on ${dateOnly(payment.paid_at)}? The credit owed goes up by that amount.`)) return;
+  const question = t('Remove the payment of {amount} on {date}? The credit owed goes up by that amount.', {
+    amount: money(payment.amount),
+    date: dateOnly(payment.paid_at),
+  });
+  if (!confirm(question)) return;
   try {
     sale = await api(`/api/payments/${payment.id}`, { method: 'DELETE' });
     render();
-    flash('Payment removed.');
+    flash(t('Payment removed.'));
   } catch (err) {
     fail(err);
   }

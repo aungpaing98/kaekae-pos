@@ -1,4 +1,5 @@
-import { api, dateOnly, dateTime, download, esc, initNav, money, showMessage, today } from './common.js';
+import { api, dateOnly, dateTime, download, esc, formatDate, initNav, money, showMessage, today } from './common.js';
+import { t } from './i18n.js';
 
 const $ = (selector) => document.querySelector(selector);
 const messageEl = $('#message');
@@ -80,9 +81,29 @@ function onSort(table, state, render) {
 
 // ---- Transactions ----
 
+const RANGES = { today: () => [today(), today()], month: () => monthRange(0), 'last-month': () => monthRange(-1) };
+
+// On phones the dates are folded away, so say which period is showing.
+function showPeriod() {
+  const [from, to] = [fromEl.value, toEl.value];
+  const label = (date) => dateOnly(`${date}T12:00:00+06:30`);
+  $('#period').textContent = from === to ? label(from) : `${label(from)} – ${label(to)}`;
+  for (const button of document.querySelectorAll('[data-range]')) {
+    const [start, end] = RANGES[button.dataset.range]();
+    button.setAttribute('aria-pressed', String(start === from && end === to));
+  }
+}
+
+function openFilters(open) {
+  $('#filters').classList.toggle('open', open);
+  $('#toggle-filters').setAttribute('aria-expanded', String(open));
+}
+
 function renderSales() {
   markSorted($('#sales-table'), salesSort);
   history.replaceState(null, '', `?${query()}`);
+  $('#sort').value = `${salesSort.key} ${salesSort.dir}`;
+  if ($('#sort').selectedIndex === -1) $('#sort').value = ''; // sorted by a column the phone list does not offer
   const rows = sortRows(sales, salesSort);
   $('#rows').innerHTML = rows.length
     ? rows
@@ -90,24 +111,25 @@ function renderSales() {
           const voided = Boolean(s.voided_at);
           return `
           <tr class="${voided ? 'voided' : ''}">
-            <td>${esc(s.receipt_no)}${voided ? ' <span class="badge badge-danger">Cancelled</span>' : ''}</td>
+            <td>${esc(s.receipt_no)}${voided ? ` <span class="badge badge-danger">${t('Cancelled')}</span>` : ''}</td>
             <td>${dateTime(s.created_at)}</td>
-            <td>${esc(s.customer_name ?? '')}</td>
+            <td>${s.customer_name ? esc(s.customer_name) : `<span class="muted phone-only">${t('No customer name')}</span>`}</td>
             <td>${esc(s.cashier_name ?? '')}</td>
             <td class="num">${s.item_count}</td>
             <td class="num money">${money(s.total)}</td>
             <td class="num money">${money(s.paid)}</td>
-            <td class="num money ${!voided && s.credit > 0 ? 'credit' : ''}">${voided ? '' : s.credit > 0 ? money(s.credit) : '—'}</td>
+            <td data-label="${t('Credit')}" class="num money ${!voided && s.credit > 0 ? 'credit' : 'no-credit'}">${voided ? '' : s.credit > 0 ? money(s.credit) : '—'}</td>
             <td>${s.last_payment_at ? dateOnly(s.last_payment_at) : ''}</td>
-            <td class="num"><a class="btn btn-sm" href="/transaction.html?id=${s.id}">Open</a></td>
+            <td class="num"><a class="btn btn-sm" href="/transaction.html?id=${s.id}">${t('Open')}</a></td>
           </tr>`;
         })
         .join('')
-    : '<tr><td colspan="10" class="empty">No transactions in this period.</td></tr>';
+    : `<tr><td colspan="10" class="empty">${t('No transactions in this period.')}</td></tr>`;
 }
 
 async function loadSales() {
   showMessage(messageEl, '');
+  showPeriod();
   const result = await api(`/api/sales?${query()}`);
   sales = result.sales;
   $('#count').textContent = result.summary.count;
@@ -120,13 +142,14 @@ async function loadSales() {
 // ---- Credit at month end ----
 
 function fillMonths() {
-  const [year, month] = today().split('-').map(Number);
+  const [thisYear, thisMonth] = today().split('-').map(Number);
   const options = [];
   for (let i = 0; i < 24; i++) {
-    const d = new Date(Date.UTC(year, month - 1 - i, 1));
+    const d = new Date(Date.UTC(thisYear, thisMonth - 1 - i, 1));
     const value = d.toISOString().slice(0, 7);
-    const label = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
-    options.push(`<option value="${value}">${label}${i === 0 ? ' (so far)' : ''}</option>`);
+    const month = formatDate(d, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const label = i === 0 ? t('{month} (so far)', { month }) : month;
+    options.push(`<option value="${value}">${label}</option>`);
   }
   monthEl.innerHTML = options.join('');
 }
@@ -140,14 +163,14 @@ function renderCredit() {
         .map(
           (c) => `
           <tr>
-            <td>${c.customer_name ? esc(c.customer_name) : '<span class="muted">(no name)</span>'}</td>
-            <td class="num">${c.unpaid_sales}</td>
+            <td>${c.customer_name ? esc(c.customer_name) : `<span class="muted">${t('No customer name')}</span>`}</td>
+            <td data-label="${t('Unpaid sales')}" class="num">${c.unpaid_sales}</td>
             <td class="num money credit">${money(c.credit)}</td>
-            <td>${dateOnly(c.oldest_sale_at)}</td>
+            <td data-label="${t('Oldest unpaid sale')}">${dateOnly(c.oldest_sale_at)}</td>
           </tr>`,
         )
         .join('')
-    : '<tr><td colspan="4" class="empty">Nobody owed anything at the end of this month.</td></tr>';
+    : `<tr><td colspan="4" class="empty">${t('Nobody owed anything at the end of this month.')}</td></tr>`;
 }
 
 async function loadCredit() {
@@ -167,9 +190,14 @@ $('#filters').addEventListener('submit', (e) => e.preventDefault());
 document.querySelector('.quick').addEventListener('click', (e) => {
   const range = e.target.closest('[data-range]')?.dataset.range;
   if (!range) return;
-  [fromEl.value, toEl.value] =
-    range === 'today' ? [today(), today()] : monthRange(range === 'last-month' ? -1 : 0);
+  [fromEl.value, toEl.value] = RANGES[range]();
   handle(loadSales());
+});
+
+$('#toggle-filters').addEventListener('click', () => openFilters(!$('#filters').classList.contains('open')));
+$('#sort').addEventListener('change', (e) => {
+  [salesSort.key, salesSort.dir] = e.target.value.split(' ');
+  renderSales();
 });
 
 $('#export').addEventListener('click', async (e) => {
@@ -189,6 +217,7 @@ onSort($('#sales-table'), salesSort, renderSales);
 onSort($('#credit-table'), creditSort, renderCredit);
 
 readUrl();
+openFilters(creditOnlyEl.checked || showVoidedEl.checked); // never hide a filter that is on
 fillMonths();
 initNav();
 handle(loadSales());

@@ -21,7 +21,20 @@ const publicDir = path.join(import.meta.dirname, '..', 'public');
 const COOKIE = 'pos_session';
 
 // Reachable without logging in: the login page and what it loads.
-const OPEN_PATHS = new Set(['/login.html', '/css/app.css', '/js/login.js', '/js/common.js', '/healthz']);
+const OPEN_PATHS = new Set([
+  '/healthz',
+  '/login.html',
+  '/css/app.css',
+  '/js/login.js',
+  '/js/common.js',
+  '/js/lang.js',
+  '/js/i18n.js',
+  '/js/my.js',
+  '/manifest.webmanifest',
+  '/icons/icon-180.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+]);
 const OWNER_PAGES = new Set(['/products.html', '/users.html']);
 
 export function createApp(db, { secureCookies = false } = {}) {

@@ -90,6 +90,12 @@ describe('HTTP access control', () => {
     assert.equal(page.status, 302);
     assert.equal(page.headers.get('location'), '/login.html');
     assert.equal((await call('', '/login.html')).status, 200);
+    // Everything the login page loads must be reachable too.
+    const html = await (await call('', '/login.html')).text();
+    const files = [...html.matchAll(/(?:href|src)="([/][^"]+)"/g)].map((m) => m[1]);
+    for (const file of [...files, '/js/common.js', '/js/i18n.js', '/js/my.js']) {
+      assert.equal((await call('', file)).status, 200, file);
+    }
   });
 
   test('cashiers can sell but not manage products or staff', async () => {

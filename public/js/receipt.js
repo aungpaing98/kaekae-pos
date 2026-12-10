@@ -1,4 +1,5 @@
-import { amount, api, dateTime, esc, money, saveFile, showMessage } from './common.js';
+import { amount, api, dateTime, esc, isPhone, money, saveFile, showMessage } from './common.js';
+import { t } from './i18n.js';
 import { receiptPdf } from './receipt-pdf.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -36,7 +37,7 @@ async function render() {
   $('#credit').textContent = money(sale.credit);
   $('#void-stamp').hidden = !sale.voided_at;
   $('#receipt').hidden = false;
-  document.title = `Receipt ${sale.receipt_no}`;
+  document.title = t('Receipt {no}', { no: sale.receipt_no });
   $('#share').addEventListener('click', () => share(sale.receipt_no).catch((err) => showMessage($('#message'), err.message)));
   $('#share').disabled = false;
 
@@ -44,6 +45,7 @@ async function render() {
     // Drop the flag so refreshing the page does not print a second copy.
     params.delete('print');
     history.replaceState(null, '', `?${params}`);
+    if (isPhone) return; // phones rarely have a printer; the Print button is still there
     await document.fonts.ready;
     print();
   }
@@ -65,7 +67,16 @@ async function share(receiptNo) {
     }
   }
   saveFile(file, file.name);
-  showMessage($('#notice'), `This browser cannot open a share menu, so ${file.name} was downloaded. Attach it in Viber, WeChat or Messenger.`);
+  showMessage(
+    $('#notice'),
+    t('This browser cannot open a share menu, so {file} was downloaded. Attach it in Viber, WeChat or Messenger.', { file: file.name }),
+  );
+}
+
+// On a phone the usual next step is sending the receipt, not printing it.
+if (isPhone) {
+  $('#share').classList.add('btn-primary');
+  $('#new-sale').classList.remove('btn-primary');
 }
 
 $('#print').addEventListener('click', () => print());

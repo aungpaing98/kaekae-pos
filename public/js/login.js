@@ -5,7 +5,7 @@ const messageEl = document.querySelector('#message');
 
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const button = form.querySelector('button');
+  const button = form.querySelector('[type=submit]');
   button.disabled = true;
   try {
     await api('/api/login', {
