@@ -55,6 +55,7 @@ h2 { font-size: 16px; margin: 0 0 12px; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-primary:hover { background: var(--accent-hover); }
 .btn-danger { color: var(--danger); }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn-sm { padding: 4px 10px; font-size: 13px; }
 
 input[type='text'], input[type='password'], input[type='number'], input[type='search'], input[type='date'], select {
